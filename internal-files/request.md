@@ -16,6 +16,8 @@ PaySlip Automate - HR Payroll Lite
 ## Build concept
 Attendance -> auto payslip PDF + UPI salary + Form16.
 
+**Delivery review (proposed, not client-approved):** the ₹30,500 pilot delivers reviewed payslip PDFs and payment advice for manual bank action. Live UPI salary payout and verified Form16 are not included; they require written client re-scope and a payroll-professional-reviewed later phase.
+
 ## Requirements
 - **F1:** Manage up to 25 employee payroll profiles.
 - **F2:** Import approved monthly attendance CSV.

@@ -28,8 +28,15 @@ Quote line items on the studio API use rupees.
 Live payout execution, statutory filings, verified Form16 generation, enterprise HRMS. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification.
 
 ## Still open before a quote is sent
-- Tax inclusive or exclusive
-- Revisions included
-- Whether a contract signature is required
-- Quote valid-until date
-- Warranty, support, cancellation and IP terms
+
+| Item | Owner | Status | Due gate / build impact |
+|---|---|---|---|
+| PS-01 salary components/statutory formula/professional verifier | Client payroll owner + professional | Open — blocker | M1; blocks payroll |
+| PS-02 rounding/paid-day/attendance/missing-data rules | Client payroll owner | Open — blocker | M1; blocks attendance/payroll |
+| PS-03 attendance CSV columns/encoding/period/duplicate rows | Client payroll owner | Open — blocker | M1; blocks attendance |
+| PS-04 duplicate-run guard/correction/version/void | Client payroll owner + Studio lead | Open — blocker | M1; blocks payroll/export |
+| PS-05 payslip PDF/payment-advice templates/fields/checksum | Client payroll owner | Open — blocker | M2; blocks artifacts |
+| PS-06 employee bank/payment fields and private access | Client payroll owner | Open — blocker | M1/M2; blocks privacy acceptance |
+| PS-08 acceptance signatory and attendance/payroll fixtures | Client owner | Open — blocker | M2/M3; blocks acceptance |
+| PS-07 request wording re-scoped from “UPI salary + Form16” to manual payment advice/no verified Form16 at ₹30,500 | Studio lead + Client owner | Resolved for this pilot, client sign-off required | Written in PRD/SCOPE/request; payout/Form16 later |
+| PS-09 tax inclusive/exclusive, revisions, contract signature, quote validity, warranty, support, cancellation and IP | Studio lead + Client owner | Open — commercial gate | Blocks quote/contract |

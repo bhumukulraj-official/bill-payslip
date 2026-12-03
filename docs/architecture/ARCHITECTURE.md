@@ -1,41 +1,50 @@
 # Architecture — PaySlip Automate
 
-Status: approved minimal design. No source code, migrations or runtime behavior is claimed to exist.
+Status: proposed minimal design for the ₹30,500 bounded pilot. No source code, migrations or runtime behavior is claimed to exist. Explicit decisions are in `ADR.md`.
 
 ## Deployment shape and modules
-**Next.js full-stack application with server-side domain modules.** Prefer one deployable business backend to keep the ₹30,500 envelope realistic. The list originally suggests: `Next.js, Node.js, PostgreSQL, Razorpay Payouts`. Select maintained supported versions during implementation; do not freeze Next.js 14 or particular AI model names merely because the idea list mentions them.
 
-Modules: identity/configuration → employee, attendance, payslip → provider adapters → audit/error handling. UI requests pass through server-side validation and domain permissions before database writes or provider calls. For a worker-only tool, configuration uses an operator-only file/environment, not unnecessary registration screens.
+**One Next.js full-stack application with server-side payroll calculation and PDF/CSV generation.** Modules: operator identity/employee profiles/salary versions → attendance CSV import/validation → deterministic payroll calculation → review/approval → payslip PDF/payment-advice export → audit/error handling. Every mutation passes server-side validation and business-scope authorization. No bank/UPI payout, statutory filing or Form16 generator exists.
 
-Data flow: authorized input → validation/limits → persist minimal record → apply domain logic → human review where required → authorized external action/export → persisted outcome. Slow external operations use a bounded job table/worker where necessary. Start with cron or Postgres-backed job records; add Redis/BullMQ only if workflow concurrency/retry demands justify the extra service (the workflow-builder idea may warrant it after measurement).
+Data flow: approved employee/salary versions + validated attendance → calculated run → operator review/approval → immutable approved run → PDFs/advice with checksum. Calculation and export are synchronous for up to 25 employees and idempotent by run/export ID. A failed export leaves the approved run intact and the artifact retryable.
 
-## Conceptual data model
-- `Employee(salaryPaise,taxProfileRef)`
-- `Attendance(employeeId,month,days)`
-- `PayrollRun(month,status)`
-- `Payslip(runId,employeeId,netPaise)`
-- Add stable IDs, created/updated timestamps and owner/business scope to persisted entities; keep personal fields only when required.
-- Job/Event when asynchronous: id, sourceEventId (unique per provider), entityId, state, attempts, nextAttemptAt and sanitized lastError. Replaying the same event must not duplicate an external effect.
-- AuditEntry: actor, action, resource, timestamp, outcome; redact tokens and sensitive bodies.
+## Conceptual data model and access
 
-Storage proposal: **PostgreSQL for business records and job/event state**. Objects are private by default and referenced by key; downloads require authorized expiring links. DB foreign keys and indexes are to be implemented after entity/volume approval, not presumed present. Enforce relationship ownership and unique provider IDs. Store financial values as integer paise with currency; choose exact decimal arithmetic for rates/quantities, and define rounding before invoice/royalty/calorie-independent calculations.
+- `Employee(id,businessId,employeeCode,name,bankReference,status)` — Operator read/write; Worker read. Unique business + employee code; max 25 active.
+- `SalaryVersion(id,employeeId,version,components,approvedBy,approvedAt)` — Operator read/write/approve; Worker read.
+- `AttendanceImport(id,businessId,period,fileKey,status,rowReport,version)` — Operator read/create; Worker create/parse.
+- `AttendanceRow(id,importId,employeeId,paidDays,rawValues,status)` — Operator read; Worker create. Unique import + employee.
+- `PayrollRun(id,businessId,period,version,formulaVersion,status,reviewedBy,approvedBy,approvedAt)` — Operator read/review/approve; Worker create/calculate. Unique business + period + version.
+- `Payslip(id,runId,employeeId,earningsMinor,deductionsMinor,netMinor,pdfKey,checksum)` — Operator read/export; Worker create/render.
+- `PaymentAdvice(id,runId,exportId,rowCount,netTotalMinor,checksum,status)` — Operator read/export; Worker create/render. Export ID is idempotent.
+- `AuditEntry(actor,action,resource,timestamp,outcome)` — Operator read; service append. Redact salary/bank fields.
+
+All entities carry stable IDs, business scope and created/updated timestamps. Money is integer minor units with approved rounding. Foreign keys prevent cross-business/employee/run relationships. Approved/exported runs are immutable. Exact constraints/indexes/retention are implemented after PS-01 to PS-06 close.
 
 ## State flow and invariants
+
 `draft → calculated → reviewed → approved → exported`
 
-Reject actions that do not apply to the current state; use a version/transaction guard on competing mutations. A failed provider action preserves retryable state and visible failure evidence. Finished/approved financial or contractual outputs are versioned rather than silently overwritten. No public publication or irreversible write is triggered merely by displaying a preview.
+- Valid attendance/salary inputs and calculation: `draft → calculated`; invalid/missing data leaves `draft` with row-level errors.
+- Operator review: `calculated → reviewed`; approval: `reviewed → approved` with actor/timestamp/formula version.
+- Successful PDF/advice export: `approved → exported`; failed export leaves `approved` and a retryable artifact.
+- Any salary/attendance/formula change after calculation creates a new run version and returns it to `draft`; an approved/exported run is immutable.
+- A second run for the same business + period + version is blocked; a correction uses the approved versioning/void path.
+
+Reject actions that do not apply to the current state and use version/transaction guards on calculation/approval/export mutations. A failed export preserves retryable state and visible evidence. No preview or import approves payroll.
 
 ## Security and privacy model
-- Default single-business scope. Every resource query checks ownership/membership; role checking alone is insufficient. Explicitly public pages expose only publishable fields.
-- Operator authentication: use one maintained auth mechanism with secure sessions/CSRF protection as applicable. If worker-only, restrict OS/service account and configuration access instead. No phone OTP requirement without a real user need.
-- Store secrets on the server/environment; encrypt long-lived provider tokens and rotate on handover. HTTPS; never ship a service key to browser JavaScript.
-- Validate file type/size and identifiers; sanitize rendered rich text; parameterize DB access; rate-limit public entry points; avoid private-network URL fetching and revalidate redirects/DNS for any URL ingestion.
-- Validate provider webhook signature over the required raw payload; reject stale/replayed events when supported; persist before acknowledging when reliable processing requires it.
-- Use test data before production. Agree retention/deletion, access logs, backup retention and third-party processing consent with the client. Do not put original client screenshots/data in public portfolios.
+
+- Single-business scope. Every employee, salary, attendance, run, payslip and advice query checks business ownership; no public or employee routes.
+- Use one maintained operator auth mechanism with secure sessions. Worker may parse/calculate/render but cannot approve or change salary inputs. Employees/anonymous have no app access.
+- Validate CSV type/size/columns/period, employee IDs, paid-day ranges, salary components and minor-unit money; parameterize database access.
+- Store payslip/advice files privately with authorized access. Record audit entries for import, calculation, review/approval, export and denied attempts; redact salary/bank fields from logs.
+- Use synthetic employees/attendance until production approval. Agree retention/backup and professional formula verification before real payroll.
 
 ## Product-specific safety / design decisions
-- No automatic salary transfers in baseline.
-- Form16 and statutory deductions require payroll professional verification.
-- Prevent duplicate payroll runs.
 
-These are proposed guardrails, not signed ADRs. Full OpenAPI, database DDL, exhaustive state diagrams and vendor-specific code contracts are intentionally deferred until approved scope/provider access.
+- No automatic salary transfer, statutory filing or verified Form16 is provided; payment advice is for manual bank action.
+- Formula/statutory deductions require payroll-professional verification; no compliance claim is made.
+- Duplicate period/version runs are blocked; approved/exported runs are immutable and corrections are versioned.
+
+These decisions are recorded with Status, Context, Decision and Consequences in `ADR.md`.

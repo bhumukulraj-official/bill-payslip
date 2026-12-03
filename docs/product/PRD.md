@@ -1,6 +1,6 @@
 # Product requirements — PaySlip Automate
 
-Status: approved for build. Budget envelope: ₹30,500.
+Status: proposed for client confirmation. Budget envelope: ₹30,500. BRD, per-feature behavior and open decisions: `PILOT_SPEC.md`.
 
 ## Business problem
 20-person startups do payroll manually. The original business claims are supplied assumptions, not independently validated market statistics.
@@ -27,12 +27,14 @@ Domain lifecycle proposal: `draft → calculated → reviewed → approved → e
 - For asynchronous actions, show queued/failed/retry state rather than an incorrect success message. No silent data loss or duplicate external action on a retried input.
 
 ## Dependencies and launch constraints
-- No automatic salary transfers in baseline.
-- Form16 and statutory deductions require payroll professional verification.
-- Prevent duplicate payroll runs.
+- No automatic salary transfers in baseline. Payment advice is for manual bank action only.
+- Form16 and statutory deductions require payroll-professional verification; no verified Form16 is generated.
+- Prevent duplicate payroll runs with a business + period + version guard.
+- The request's “UPI salary + Form16” wording is explicitly re-scoped to manual payment advice/no verified Form16, subject to client sign-off.
+- The client supplies salary/statutory formula and professional verification, rounding, attendance CSV format, duplicate-run guard and PDF/payment-advice templates (`PILOT_SPEC.md` §3).
 
 ## Non-functional baseline
-Use HTTPS, server-side secrets, least-privileged operator access, input limits and audit trails for important writes. UI must expose empty/loading/error states, keyboard-accessible controls and mobile-readable primary screens where a web UI is included. Baseline workload is one business and the explicit limits above, not an unlimited multi-tenant SaaS. Availability, response-time and recovery SLAs are not sold at this price.
+Use HTTPS, server-side secrets, least-privileged operator access, integer minor-unit money, private payslip/advice files, input limits and audit trails for important writes. UI must expose empty/loading/error states, keyboard-accessible controls and mobile-readable primary screens. Baseline workload is one business and the explicit limits above, not an unlimited multi-tenant SaaS. Availability, response-time and recovery SLAs are not sold at this price.
 
 ## Decisions required before build
-Confirm actual client, user roles, permission matrix, sample inputs, provider eligibility, allowed data processing region, consent/retention policy, expected volume and acceptance signatory. Confirm whether original claims deferred by SCOPE.md need a separately priced phase.
+See `PILOT_SPEC.md` §3. PS-01 through PS-06 and PS-08 are unresolved build/acceptance blockers; PS-09 is a commercial gate. PS-07 records the proposed client re-scope from “UPI salary + Form16” to manual payment advice/no verified Form16 at ₹30,500.
