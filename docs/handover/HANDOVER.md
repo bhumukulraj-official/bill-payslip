@@ -1,4 +1,4 @@
-# Handover — PaySlip-Automate
+# Handover — PaySlip Automate
 
 **Handover checklist. No delivery, payment, source transfer or client acceptance has occurred.** Budget: ₹30,500 provisional, not proof of paid work.
 
