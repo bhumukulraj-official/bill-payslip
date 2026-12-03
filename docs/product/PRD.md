@@ -1,6 +1,6 @@
 # Product requirements — PaySlip Automate
 
-Status: approved for build. Budget envelope: ₹18,000.
+Status: approved for build. Budget envelope: ₹30,500.
 
 ## Business problem
 20-person startups do payroll manually. The original business claims are supplied assumptions, not independently validated market statistics.

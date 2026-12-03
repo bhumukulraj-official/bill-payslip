@@ -23,8 +23,8 @@ Attendance -> auto payslip PDF + UPI salary + Form16.
 - **F4:** Generate payslip PDFs and payment advice export for manual bank action.
 
 ## Budget the request would carry
-- Proposed: ₹18,000
-- Same amount in paise for `POST /requests`: 1800000
+- Proposed: ₹30,500
+- Same amount in paise for `POST /requests`: 3050000
 - Currency: INR
 - Flexible: no, until a client negotiates
 - Deadline: not set

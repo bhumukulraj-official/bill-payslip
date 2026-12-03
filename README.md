@@ -1,6 +1,6 @@
 # PaySlip Automate - HR Payroll Lite
 
-- Provisional development budget: **₹18,000** (bounded pilot MVP); within the owner's ₹2,000–₹50,000 range. Tax treatment is unconfirmed.
+- Provisional development budget: **₹30,500** (bounded pilot MVP); within the ₹25,000–₹35,000 project range. Tax treatment is unconfirmed.
 - Intended buyer: Startup (10-100 emp). This describes a target persona, not a verified customer.
 - Original concept: Attendance -> auto payslip PDF + UPI salary + Form16.
 - This pack narrows the original promise to an affordable pilot. Original stack suggestions are not mandatory architecture decisions.
